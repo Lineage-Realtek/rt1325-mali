@@ -208,9 +208,11 @@ ifneq ($(CONFIG_MALI_CSF_SUPPORT),y)
 
     mali_kbase-$(CONFIG_SYNC_FILE) += \
         mali_kbase_fence_ops.o \
-        mali_kbase_fence.o
+    mali_kbase_fence.o
 endif
 
+mali_kbase-y += mali_kbase_gpu_memory_procfs.o
+mali_kbase-y += mali_kbase_gpu_load_procfs.o
 
 INCLUDE_SUBDIR = \
     $(src)/context/Kbuild \

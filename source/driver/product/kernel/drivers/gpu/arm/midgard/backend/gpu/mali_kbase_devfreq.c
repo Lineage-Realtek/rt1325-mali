@@ -631,6 +631,15 @@ static void kbase_devfreq_work_term(struct kbase_device *kbdev)
 	destroy_workqueue(workq);
 }
 
+static struct devfreq_simple_ondemand_data mali_devfreq_simple_ondemand_data = {
+#if KERNEL_VERSION(5, 0, 0) > LINUX_VERSION_CODE
+	.upthreshold = 70,
+#else
+	.upthreshold = 80,
+#endif
+	.downdifferential = 5,
+};
+
 int kbase_devfreq_init(struct kbase_device *kbdev)
 {
 	struct devfreq_dev_profile *dp;
@@ -683,7 +692,7 @@ int kbase_devfreq_init(struct kbase_device *kbdev)
 		goto init_core_mask_table_failed;
 
 	kbdev->devfreq = devfreq_add_device(kbdev->dev, dp,
-				"simple_ondemand", NULL);
+				"simple_ondemand", &mali_devfreq_simple_ondemand_data);
 	if (IS_ERR(kbdev->devfreq)) {
 		err = PTR_ERR(kbdev->devfreq);
 		kbdev->devfreq = NULL;
@@ -714,6 +723,13 @@ int kbase_devfreq_init(struct kbase_device *kbdev)
 	}
 
 #if IS_ENABLED(CONFIG_DEVFREQ_THERMAL)
+#if (KERNEL_VERSION(5, 1, 0) <= LINUX_VERSION_CODE)
+	err = dev_pm_opp_of_register_em(kbdev->dev, NULL);
+	if (err)
+		dev_err(kbdev->dev, "Unable to register EM for devfreq cooling device (%d)\n",
+			err);
+#endif
+
 	kbdev->devfreq_cooling = of_devfreq_cooling_register_power(
 			kbdev->dev->of_node,
 			kbdev->devfreq,

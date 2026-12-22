@@ -286,6 +286,12 @@ struct page *kbase_mem_alloc_page(struct kbase_mem_pool *pool)
 	dma_addr_t dma_addr;
 	int i;
 
+#if LINUX_VERSION_CODE > KERNEL_VERSION(4, 14, 0)
+	gfp |= __GFP_RETRY_MAYFAIL;
+#else
+	gfp |= __GFP_REPEAT;
+#endif
+
 	/* don't warn on higher order failures */
 	if (pool->order)
 		gfp |= GFP_HIGHUSER | __GFP_NOWARN;

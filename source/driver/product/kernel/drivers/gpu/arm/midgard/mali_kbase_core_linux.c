@@ -119,6 +119,8 @@
 #include <context/mali_kbase_context.h>
 
 #include <mali_kbase_caps.h>
+#include <mali_kbase_gpu_memory_procfs.h>
+#include <mali_kbase_gpu_load_procfs.h>
 
 #define KERNEL_SIDE_DDK_VERSION_STRING "K:" MALI_RELEASE_NAME "(GPL)"
 
@@ -4899,8 +4901,8 @@ int power_control_init(struct kbase_device *kbdev)
 	}
 #elif (KERNEL_VERSION(4, 10, 0) <= LINUX_VERSION_CODE)
 	if (kbdev->nr_regulators > 0) {
-		kbdev->opp_table = dev_pm_opp_set_regulators(kbdev->dev,
-			regulator_names, BASE_MAX_NR_CLOCKS_REGULATORS);
+		kbdev->opp_table = dev_pm_opp_set_regulators(kbdev->dev, regulator_names,
+							     kbdev->nr_regulators);
 
 		if (IS_ERR(kbdev->opp_table)) {
 			err = PTR_ERR(kbdev->opp_table);
@@ -6254,12 +6256,18 @@ static int __init kbase_driver_init(void)
 		return ret;
 	}
 #endif
+	if (!ret) {
+		kbase_gpu_memory_procfs_init();
+		kbase_gpu_load_procfs_init();
+	}
 
 	return ret;
 }
 
 static void __exit kbase_driver_exit(void)
 {
+	kbase_gpu_memory_procfs_term();
+	kbase_gpu_load_procfs_term();
 	platform_driver_unregister(&kbase_platform_driver);
 #ifndef CONFIG_OF
 	kbase_platform_unregister();
